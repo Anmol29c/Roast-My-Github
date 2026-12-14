@@ -40,6 +40,8 @@ Roast / Hype Result
 - 🧠 AI-generated commentary grounded in actual profile data
 - 🃏 Shareable result cards
 - 📱 Responsive interface
+- 🛡️ Server-side username validation and safe API error handling
+- ⏱️ Bounded GitHub API requests with timeout and rate-limit feedback
 
 ## 📐 Scoring Model
 
