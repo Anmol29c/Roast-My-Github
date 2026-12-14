@@ -15,7 +15,11 @@ export default function Home() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!username.trim()) return;
+    const cleanUsername = username.trim().replace(/^@/, '');
+    if (!cleanUsername) {
+      setError('Enter a GitHub username to continue.');
+      return;
+    }
 
     setLoading(true);
     setError('');
@@ -25,9 +29,9 @@ export default function Home() {
       const res = await fetch('/api/roast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, mode }),
+        body: JSON.stringify({ username: cleanUsername, mode }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
         setError(data.error || 'Something went wrong.');
@@ -42,12 +46,16 @@ export default function Home() {
   }
 
   async function handleDownload() {
-    if (!cardRef.current) return;
-    const dataUrl = await toPng(cardRef.current, { pixelRatio: 2 });
-    const link = document.createElement('a');
-    link.download = `${result.username}-${mode}.png`;
-    link.href = dataUrl;
-    link.click();
+    if (!cardRef.current || !result) return;
+    try {
+      const dataUrl = await toPng(cardRef.current, { pixelRatio: 2 });
+      const link = document.createElement('a');
+      link.download = `${result.username}-${mode}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch {
+      setError('The share card could not be exported. Try again or take a screenshot.');
+    }
   }
 
   return (
@@ -70,12 +78,16 @@ export default function Home() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="your-github-username"
+              aria-label="GitHub username"
+              autoComplete="off"
+              maxLength={39}
               className="w-full bg-transparent py-3 px-2 text-paper outline-none placeholder:text-muted"
             />
           </div>
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !username.trim()}
+            aria-busy={loading}
             className="rounded-md bg-ember px-5 py-3 font-bold text-canvas transition hover:bg-embersoft disabled:opacity-50"
           >
             {loading ? 'Reading commits…' : 'Review me'}
@@ -141,6 +153,7 @@ export default function Home() {
           <div className="flex justify-center gap-3">
             <button
               onClick={handleDownload}
+              type="button"
               className="rounded-md border border-border px-5 py-2.5 text-sm font-bold text-paper transition hover:border-ember hover:text-ember"
             >
               Download card
